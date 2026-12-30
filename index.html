@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RED STRING — Procedural Detective Investigation Engine</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Case Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-pin"></div>
+        <div>
+          <h1>RED STRING</h1>
+          <span id="case-meta" class="meta">CASE #0000 · LOADING</span>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button data-tab="brief" class="tab active">Case File</button>
+        <button data-tab="scenes" class="tab">Locations <span id="badge-clues" class="pill">0</span></button>
+        <button data-tab="suspects" class="tab">Suspects <span id="badge-suspects" class="pill">0</span></button>
+        <button data-tab="timeline" class="tab">Timeline <span id="badge-contra" class="pill danger">0</span></button>
+        <button data-tab="board" class="tab">Corkboard</button>
+      </nav>
+
+      <div class="actions">
+        <button id="btn-accuse" class="btn-accuse">Accuse…</button>
+        <button id="btn-new-case" class="btn-ghost" title="Generate a brand-new crime">New Case</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- 1. CASE BRIEF -->
+      <section id="tab-brief" class="view active">
+        <div class="brief-grid">
+          <article class="paper-card hero">
+            <div class="stamp">CONFIDENTIAL</div>
+            <span class="kicker" id="brief-setting">ESTATE</span>
+            <h2 id="brief-title">The Murder of …</h2>
+            <p id="brief-summary" class="lead"></p>
+
+            <div class="brief-facts">
+              <div><small>Victim</small><b id="fact-victim">—</b></div>
+              <div><small>Time of Death</small><b id="fact-tod">—</b></div>
+              <div><small>Crime Scene</small><b id="fact-scene">—</b></div>
+              <div><small>Apparent Cause</small><b id="fact-method">—</b></div>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="prog-top">
+                <span>Investigation Progress</span>
+                <b id="prog-label">0%</b>
+              </div>
+              <div class="prog-track"><div id="prog-fill" class="prog-fill"></div></div>
+              <p class="prog-hint">Search every room, interrogate suspects, <strong>present contradicting evidence</strong> to crack lies, and check the Timeline for red clashes before making your arrest.</p>
+            </div>
+
+            <div class="brief-cta">
+              <button id="btn-start-scenes" class="btn-primary">Begin Searching Locations →</button>
+              <button id="btn-seed-replay" class="btn-ghost">Replay by Seed</button>
+            </div>
+          </article>
+
+          <aside class="side-stack">
+            <div class="dark-card">
+              <h3>Case Checklist</h3>
+              <ul class="checklist" id="brief-checklist">
+                <li>Search all 6 locations for physical clues</li>
+                <li>Interview all suspects about their alibi</li>
+                <li>Spot contradictions on the Timeline</li>
+                <li>Press a liar with contradicting evidence</li>
+                <li>Arrest the culprit with weapon &amp; motive</li>
+              </ul>
+            </div>
+
+            <div class="dark-card">
+              <h3>Notebook (Your Deductions)</h3>
+              <textarea id="detective-notes" placeholder="Jot down suspects, alibis, suspicious gaps…"></textarea>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 2. LOCATIONS / EVIDENCE SEARCH -->
+      <section id="tab-scenes" class="view">
+        <div class="split-layout">
+          <div class="room-list" id="room-list"></div>
+          <div class="room-detail" id="room-detail">
+            <div class="empty-msg">Select a location to search for evidence.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SUSPECTS & INTERROGATION -->
+      <section id="tab-suspects" class="view">
+        <div class="split-layout">
+          <div class="suspect-list" id="suspect-list"></div>
+          <div class="interrogation" id="interrogation-view">
+            <div class="empty-msg">Select a suspect to interrogate.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. TIMELINE & CONTRADICTIONS -->
+      <section id="tab-timeline" class="view">
+        <div class="panel-head">
+          <div>
+            <h2>Reconstructed Timeline</h2>
+            <p class="sub">Every discovered clue and suspect statement placed chronologically. Clashes are automatically flagged in red.</p>
+          </div>
+          <div id="contra-summary" class="contra-pill">0 Contradictions Found</div>
+        </div>
+        <div id="timeline-list" class="timeline-list"></div>
+      </section>
+
+      <!-- 5. CORKBOARD (RED STRING GRAPH) -->
+      <section id="tab-board" class="view">
+        <div class="panel-head">
+          <div>
+            <h2>Connection Corkboard</h2>
+            <p class="sub">Suspects, discovered clues, hidden motives, and contradictions linked with red string.</p>
+          </div>
+          <div class="board-legend">
+            <span><i class="dot s"></i>Suspect</span>
+            <span><i class="dot e"></i>Evidence</span>
+            <span><i class="dot m"></i>Motive / Lie</span>
+            <span><i class="dot c"></i>Contradiction</span>
+          </div>
+        </div>
+        <div class="corkboard-wrap">
+          <svg id="corkboard-svg" viewBox="0 0 1000 540" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Accusation Modal -->
+  <div id="accuse-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="kicker">FINAL ARREST WARRANT</span>
+          <h2>Submit Your Deduction</h2>
+        </div>
+        <button id="btn-close-accuse" class="close-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Who committed the crime?</span>
+          <select id="acc-suspect"></select>
+        </label>
+        <label class="field">
+          <span>What weapon / method was used?</span>
+          <select id="acc-method"></select>
+        </label>
+        <label class="field">
+          <span>What was their true motive?</span>
+          <select id="acc-motive"></select>
+        </label>
+        <label class="field">
+          <span>Key evidence that breaks their alibi?</span>
+          <select id="acc-evidence"></select>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-cancel-accuse" class="btn-ghost">Keep Investigating</button>
+        <button id="btn-confirm-accuse" class="btn-accuse">Issue Arrest Warrant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Verdict / Case Solved Modal -->
+  <div id="verdict-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div id="verdict-banner" class="verdict-banner">CASE CLOSED</div>
+      <h2 id="verdict-rank">Lead Inspector</h2>
+      <p id="verdict-summary" class="verdict-sub"></p>
+
+      <div class="verdict-grid">
+        <div class="v-box"><small>True Culprit</small><b id="v-culprit">—</b></div>
+        <div class="v-box"><small>True Method</small><b id="v-method">—</b></div>
+        <div class="v-box"><small>True Motive</small><b id="v-motive">—</b></div>
+        <div class="v-box"><small>Accuracy</small><b id="v-score">—</b></div>
+      </div>
+
+      <div class="truth-box">
+        <h3>What Actually Happened</h3>
+        <div id="v-truth-timeline" class="truth-list"></div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btn-verdict-close" class="btn-ghost">Review Caseboard</button>
+        <button id="btn-verdict-new" class="btn-primary">Generate Next Case →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Present Evidence Picker Modal -->
+  <div id="present-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="kicker">CONFRONT SUSPECT</span>
+          <h2 id="present-title">Present Evidence</h2>
+        </div>
+        <button id="btn-close-present" class="close-btn">✕</button>
+      </div>
+      <p class="sub" style="margin-bottom:12px;">Select a clue you discovered to challenge this suspect's story.</p>
+      <div id="present-list" class="present-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./src/generator.js"></script>
+  <script src="./src/engine.js"></script>
+  <script src="./src/board.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>
